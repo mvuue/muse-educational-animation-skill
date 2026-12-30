@@ -1,7 +1,7 @@
 // Validator for the 600-frame three-scene production. Imports the exact
 // scene source used to render the 20-second video.
 import { BENCH2, STAGE, slowFactorAt, shaftRateRadPerFrame, shaftAngleAt, motionSamplesAt, exposureArcAt, timelineStateAt, BENCH2_EVENTS } from '../examples/explainer-pro-test/multi-scene.ts';
-import { planetaryGeometry, planetaryAngles, planetPhase, validatePlanetaryStage } from './mechanics.ts';
+import { planetaryGeometry, planetaryAngles, planetPhase, planetOrientation, validatePlanetaryStage } from './mechanics.ts';
 
 let pass = 0, fail = 0;
 function check(name: string, ok: boolean, detail = '') {
@@ -51,5 +51,42 @@ check('planet tooth phases distinct', new Set(phases.map(p=>p.toFixed(6))).size 
 const chord = 2*geo.orbitRadius*Math.sin(Math.PI/3);
 check('adjacent planets clear (no intersection)', chord > 2*geo.planetOuter, `chord ${chord.toFixed(2)} > outer dia ${(2*geo.planetOuter).toFixed(2)}`);
 check('root clearance sun/planet and planet/ring', geo.sunRoot+geo.planetRoot < geo.orbitRadius && geo.orbitRadius+geo.planetRoot <= geo.ringTip+1e-9);
+// MECHANICAL-PHASE-AUDIT-002: rendered planet orientation regression.
+// Old formula planetSpin + planetPhase(moving orbit) gave -1/4 sun rate.
+for (const stageSun of [1, 0.25]) { // stage 1 sun rate, stage 2 sun rate
+  for (let i = 0; i < 3; i++) {
+    const v = (planetOrientation(STAGE, stageSun*2, i) - planetOrientation(STAGE, 0, i)) / 2;
+    check(`planet ${i} absolute spin = -1/2 sun (sun rate ${stageSun})`, near(v, -0.5*stageSun, 1e-12), `${v}`);
+  }
+}
+// Mesh phase invariants across orbit, all planets, both stages:
+// sun-planet: Zs(sun-phi)+Zp(planet-phi) constant; planet-ring:
+// Zr(0-phi)-Zp(planet-phi) constant (mod 2pi).
+for (const sunRate of [1, 0.25]) {
+  for (let i = 0; i < 3; i++) {
+    let okS = true, okR = true, refS = 0, refR = 0;
+    for (let k = 0; k <= 24; k++) {
+      const sun = sunRate * k * 0.37;
+      const phi = sun/4 + i*2*Math.PI/3;
+      const pl = planetOrientation(STAGE, sun, i);
+      const ms = 12*(sun-phi) + 12*(pl-phi);
+      const mr = 36*(0-phi) - 12*(pl-phi);
+      if (k === 0) { refS = ms; refR = mr; }
+      if (Math.abs(ms-refS) > 1e-9) okS = false;
+      if (Math.abs(mr-refR) > 1e-9) okR = false;
+    }
+    check(`sun-planet mesh phase planet ${i} sunRate ${sunRate}`, okS);
+    check(`planet-ring mesh phase planet ${i} sunRate ${sunRate}`, okR);
+  }
+}
+// Two-stage chain over full timeline: output = input/16 exactly.
+let chainOk = true;
+for (let fr = 0; fr <= 600; fr += 15) {
+  const input = shaftAngleAt(fr);
+  const s1 = planetaryAngles(STAGE, input);
+  const s2 = planetaryAngles(STAGE, s1.carrier);
+  if (!near(s2.carrier, input/16, 1e-9) || s1.ring !== 0 || s2.ring !== 0) chainOk = false;
+}
+check('two-stage output = input/16, rings fixed, full timeline', chainOk);
 console.log(`\n${pass}/${pass+fail} checks passed. Note: trapezoid tooth profile is a simplified educational approximation, not involute CAD geometry.`);
 if (fail) process.exit(1);

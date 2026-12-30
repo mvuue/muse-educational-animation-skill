@@ -66,13 +66,20 @@ export function planetaryAngles(stage: PlanetaryStage, sunAngle: number): Planet
 }
 
 /**
- * Tooth phase for a planet whose centre sits at orbit angle phi.
- * The half-tooth offset puts a planet tooth space toward the sun tooth
- * at the mesh point; the same phase family meshes with the fixed ring
- * when Zr = Zs + 2Zp and the planet count divides the assembly condition.
+ * Constant assembly phase for a planet assembled at orbit angle phi0.
+ * This must NOT be evaluated at the moving orbit angle: planetSpin from
+ * planetaryAngles() is already the absolute orientation rate (-1/2 sun
+ * rate for 12/12/36), so adding the moving carrier angle again would
+ * render planets at -1/4 sun rate and break tooth engagement.
  */
-export function planetPhase(stage: PlanetaryStage, orbitAngle: number): number {
-  return orbitAngle + Math.PI / stage.planetTeeth;
+export function planetPhase(stage: PlanetaryStage, assemblyOrbitAngle: number): number {
+  return assemblyOrbitAngle + Math.PI / stage.planetTeeth;
+}
+
+/** Absolute rendered planet orientation: dynamic spin + constant assembly phase. */
+export function planetOrientation(stage: PlanetaryStage, sunAngle: number, planetIndex: number): number {
+  const assemblyOrbit = (planetIndex / stage.planets) * Math.PI * 2;
+  return planetaryAngles(stage, sunAngle).planetSpin + planetPhase(stage, assemblyOrbit);
 }
 
 export type ValidationResult = { name: string; ok: boolean; detail: string };

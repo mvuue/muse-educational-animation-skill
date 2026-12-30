@@ -6,7 +6,7 @@ import { drawText } from '../../scripts/bitmap-font.ts';
 import { easeInOut, hash01, lerp, rampColor, segment } from '../../scripts/dithering.ts';
 import { beat, eventPulse, popIn, PRO_SPEC } from '../../scripts/explainer-pro.ts';
 import { drawCallout, drawChapterBanner, drawChapterProgress, drawForceMeter, drawHudV2 } from '../../scripts/hud.ts';
-import { planetaryAngles, planetaryGeometry, planetPhase, type PlanetaryStage } from '../../scripts/mechanics.ts';
+import { planetaryAngles, planetaryGeometry, planetOrientation, type PlanetaryStage } from '../../scripts/mechanics.ts';
 import {
   Mesh, box, cylinderX, gearX, project, renderMesh, ringGearX, sphere, springMeshX,
   type Camera, type Vec3,
@@ -91,7 +91,7 @@ function planetaryStage(
     box(mesh, [cx + 11 + explode * 10, py / 2, pz / 2], [5, armLen, 7], PRO_PALETTE.red, -orbitA);
     cylinderX(mesh, [cx + 4 + explode * 5, py, pz], 22, 4.5, PRO_PALETTE.steel, { segments: 14 });
     gearX(mesh, [cx, py, pz], 14, STAGE.planetTeeth, GEO.planetPitch, STAGE.module,
-      ang.planetSpin + planetPhase(STAGE, orbitA), PRO_PALETTE.steel, { hubRamp: PRO_PALETTE.steel, bias: 0.18 });
+      planetOrientation(STAGE, sunAngle, i), PRO_PALETTE.steel, { hubRamp: PRO_PALETTE.steel, bias: 0.18 });
   }
   // Sun gear last so its hub reads in front of the carrier centre.
   gearX(mesh, [cx + explode * 4, 0, 0], 16, STAGE.sunTeeth, GEO.sunPitch, STAGE.module,
