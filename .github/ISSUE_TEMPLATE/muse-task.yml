@@ -1,0 +1,61 @@
+name: Muse task
+description: Structured task for Muse to implement via a branch and pull request
+title: "[MUSE-TASK] "
+labels: []
+body:
+  - type: input
+    id: task-id
+    attributes:
+      label: Task ID
+      description: Stable identifier, for example TASK-001
+      placeholder: TASK-001
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: Description
+      description: What problem or improvement is this?
+    validations:
+      required: true
+  - type: textarea
+    id: required-changes
+    attributes:
+      label: Required changes
+      description: Exact changes requested, including files or systems in scope
+    validations:
+      required: true
+  - type: dropdown
+    id: priority
+    attributes:
+      label: Priority
+      options:
+        - P0 - critical
+        - P1 - high
+        - P2 - normal
+        - P3 - low
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance-criteria
+    attributes:
+      label: Acceptance criteria
+      description: Observable conditions that mean the task is done
+    validations:
+      required: true
+  - type: textarea
+    id: testing-requirements
+    attributes:
+      label: Testing requirements
+      description: Commands, stills, renders, or measurements required
+    validations:
+      required: true
+  - type: checkboxes
+    id: safety
+    attributes:
+      label: Safety confirmations
+      options:
+        - label: No secrets or credentials are included in this task
+          required: true
+        - label: Full-length rendering is not requested without still approval
+          required: true
