@@ -1,0 +1,57 @@
+# MOTION-QUALITY-001 — Strobing Reduction Report
+
+## Investigation
+
+At exact physical rates the motor shaft advances 41.888 rad/frame in
+REAL sections and 2.618 rad/frame at 16x slow. Single-sample rendering
+aliases those rotations into harsh strobing. The 128x section
+(0.327 rad/frame) is already readable and must stay sharp.
+
+## Technique
+
+Temporal supersampling over the exact frame interval, like a camera
+shutter integrating light:
+
+- REAL: 12 sub-samples across the frame interval.
+- 16x slow: 6 sub-samples.
+- 128x slow: 1 sample (unchanged, sharp inspection state).
+
+Sub-samples are centred in the interval
+(`base + (i+0.5)/samples * rate`), camera and HUD are held at the frame
+state, and pixel values are averaged in the hard-pixel buffer before
+the exact 3x upscale. The shaft still advances exactly
+`shaftRateRadPerFrame` per frame; nothing is slowed down. Because every
+sub-sample is a true mesh render at a true mechanical angle, no gear
+geometry is invented; fast parts read as rotational streaks inside
+their real swept volume. Static parts and HUD are bit-identical.
+
+## Modified files
+
+- `skill/examples/explainer-pro-test/scene-v2.ts`
+  (`renderSceneAtAngle`, `motionSamplesAt`, temporal integration in
+  `renderBenchmarkV2Frame`, optional `{motionBlur:false}` for A/B).
+- `skill/scripts/validate-explainer-pro.ts` (motion regression checks).
+- `reports/MOTION-QUALITY-001.md` (this report).
+
+## Verification
+
+- `validate-explainer-pro.ts`: **20/20 PASS**, including exact 128/16
+  rate ratios, loop frame 0 vs 119 = 0 differing pixels, HUD diff
+  under blur = 0, 8793 changed machinery pixels at 16x, and the 128x
+  section bit-identical with/without blur.
+- Mechanics and HUD numbers unchanged from AUDIT-EXP-PRO-001.
+
+## Previews (no full render)
+
+- Comparison: frame 7 REAL original vs improved (top), frame 90 16x
+  original vs improved (bottom).
+- Close-up of both planetary stages at frame 45 (128x, sharp).
+- Shared as images in chat/PR discussion; binaries are not committed.
+
+## Remaining notes
+
+- Blur cost: fast frames render 6-12x; stills are fine, full render
+  will take proportionally longer in REAL/16x sections.
+- Streaks are honest shutter integration, not decorative smearing;
+  tooth detail is intentionally unreadable at REAL speed and readable
+  at 128x, which is the story the HUD tells.

@@ -6,7 +6,7 @@
 
 import {
   BENCH2, MOTOR_RPM, OUTPUT_RPM, STAGE, loopDifferenceV2,
-  renderBenchmarkV2Frame, shaftAngleAt, shaftRateRadPerFrame, slowFactorAt,
+  motionSamplesAt, renderBenchmarkV2Frame, shaftAngleAt, shaftRateRadPerFrame, slowFactorAt,
 } from '../examples/explainer-pro-test/scene-v2.ts';
 import { planetaryAngles, planetaryGeometry } from './mechanics.ts';
 
@@ -54,6 +54,26 @@ const d2 = renderBenchmarkV2Frame(45).data;
 let detDiff = 0;
 for (let i = 0; i < d1.length; i++) if (d1[i] !== d2[i]) detDiff++;
 checks.push(['frame 45 deterministic', detDiff === 0, `${detDiff} differing bytes`]);
+
+// Motion quality: temporal samples only where strobing occurs, HUD sharp.
+checks.push(['motion samples REAL/128x/16x',
+  motionSamplesAt(0) === 12 && motionSamplesAt(45) === 1 && motionSamplesAt(90) === 6,
+  `REAL ${motionSamplesAt(0)}, 128x ${motionSamplesAt(45)}, 16x ${motionSamplesAt(90)}`]);
+const sharp90 = renderBenchmarkV2Frame(90, { motionBlur: false }).data;
+const blur90 = renderBenchmarkV2Frame(90).data;
+let hudDiff = 0; let bodyDiff = 0;
+for (let y = 0; y < BENCH2.height; y++) for (let x = 0; x < BENCH2.width; x++) {
+  const i = (y * BENCH2.width + x) * 4;
+  const d = Math.abs(sharp90[i] - blur90[i]) + Math.abs(sharp90[i + 1] - blur90[i + 1]);
+  if (y < 130) hudDiff += d; else if (d > 24) bodyDiff++;
+}
+checks.push(['motion blur leaves HUD sharp', hudDiff === 0, `HUD diff ${hudDiff}`]);
+checks.push(['motion blur changes fast machinery', bodyDiff > 500, `${bodyDiff} changed body pixels at 16x`]);
+const sharp45 = renderBenchmarkV2Frame(45, { motionBlur: false }).data;
+const blur45 = renderBenchmarkV2Frame(45).data;
+let slowDiff = 0;
+for (let i = 0; i < sharp45.length; i++) if (sharp45[i] !== blur45[i]) slowDiff++;
+checks.push(['128x section stays sharp', slowDiff === 0, `${slowDiff} differing bytes at frame 45`]);
 
 let failed = false;
 for (const [name, ok, detail] of checks) {

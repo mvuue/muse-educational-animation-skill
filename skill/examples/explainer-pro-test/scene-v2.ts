@@ -99,12 +99,9 @@ function planetaryStage(
   return { planetCenters, carrierAngle: ang.carrier };
 }
 
-export function renderBenchmarkV2Frame(inputFrame: number): Rasterizer {
-  const frame = ((inputFrame % BENCH2.frames) + BENCH2.frames) % BENCH2.frames;
-  if (frame === 119) return renderBenchmarkV2Frame(0);
+function renderSceneAtAngle(frame: number, angle: number): Rasterizer {
   const r = new Rasterizer(BENCH2.width, BENCH2.height);
   const b = beat(frame);
-  const angle = shaftAngle(frame);
   const explode = keys(frame, [[0, 0], [15, 0.18], [45, 1], [75, 0.66], [90, 0.22], [105, 0], [119, 0]]);
   const compression = keys(frame, [[0, 0.12], [60, 0.18], [75, 0.85], [90, 0.5], [105, 0.28], [119, 0.12]]);
 
@@ -272,6 +269,38 @@ export function renderBenchmarkV2Frame(inputFrame: number): Rasterizer {
     if (active) r.rect(18 + i * 42, 624, 30, 2, '#ffffff');
   }
   return r;
+}
+
+// MOTION-QUALITY-001: temporal supersampling over the exact frame
+// interval. The shaft still advances shaftRateRadPerFrame per frame;
+// we only integrate light over that interval, as a camera shutter does.
+// Samples are centred in the interval, camera/HUD are held at the
+// frame state, and the 128x inspection section stays sharp (1 sample).
+export function motionSamplesAt(frame: number): number {
+  const slow = slowFactorAt(frame);
+  if (slow === 1) return 12;
+  if (slow === 16) return 6;
+  return 1;
+}
+
+export function renderBenchmarkV2Frame(
+  inputFrame: number,
+  options: { motionBlur?: boolean } = {},
+): Rasterizer {
+  const frame = ((inputFrame % BENCH2.frames) + BENCH2.frames) % BENCH2.frames;
+  if (frame === 119) return renderBenchmarkV2Frame(0, options);
+  const samples = options.motionBlur === false ? 1 : motionSamplesAt(frame);
+  const base = shaftAngle(frame);
+  if (samples === 1) return renderSceneAtAngle(frame, base);
+  const rate = shaftRateRadPerFrame(frame);
+  const acc = new Float32Array(BENCH2.width * BENCH2.height * 4);
+  for (let i = 0; i < samples; i++) {
+    const sub = renderSceneAtAngle(frame, base + ((i + 0.5) / samples) * rate);
+    for (let j = 0; j < acc.length; j++) acc[j] += sub.data[j] / samples;
+  }
+  const out = new Rasterizer(BENCH2.width, BENCH2.height);
+  for (let j = 0; j < acc.length; j++) out.data[j] = Math.round(acc[j]);
+  return out;
 }
 
 export const BENCH2_EVENTS = [
