@@ -60,9 +60,9 @@ checks.push(['angular velocity continuous across boundary',
 checks.push(['total travel documented', near(shaftAngleAt(120) / (2 * Math.PI), 215.625, 1e-6),
   `${(shaftAngleAt(120) / (2 * Math.PI)).toFixed(3)} motor revolutions per loop; pose reset sits inside REAL blur`]);
 checks.push(['shutter fractions documented',
-  near(shutterFractionAt(0), 3.0 / shaftRateRadPerFrame(0), 1e-9) &&
+  near(shutterFractionAt(10), 3.0 / shaftRateRadPerFrame(10), 1e-9) &&
   near(shutterFractionAt(90), 1.6 / shaftRateRadPerFrame(90), 1e-9),
-  `REAL ${(shutterFractionAt(0) * 100).toFixed(1)}%, 16x ${(shutterFractionAt(90) * 100).toFixed(1)}% capped shutter`]);
+  `REAL ${(shutterFractionAt(10) * 100).toFixed(1)}% (15.0% at seam), 16x ${(shutterFractionAt(90) * 100).toFixed(1)}% capped shutter`]);
 const d1 = renderBenchmarkV2Frame(45).data;
 const d2 = renderBenchmarkV2Frame(45).data;
 let detDiff = 0;
@@ -71,12 +71,12 @@ checks.push(['frame 45 deterministic', detDiff === 0, `${detDiff} differing byte
 
 // Motion quality: temporal samples only where strobing occurs, HUD sharp.
 checks.push(['motion samples REAL/128x/16x',
-  motionSamplesAt(0) === 36 && motionSamplesAt(45) === 1 && motionSamplesAt(90) === 24,
+  motionSamplesAt(0) === 48 && motionSamplesAt(45) === 1 && motionSamplesAt(90) === 24,
   `REAL ${motionSamplesAt(0)}, 128x ${motionSamplesAt(45)}, 16x ${motionSamplesAt(90)}`]);
 checks.push(['exposure arc capped, sample step small',
-  exposureArcAt(0) === 3.0 && exposureArcAt(90) === 1.6 &&
-  exposureArcAt(0) / motionSamplesAt(0) < 0.1,
-  `REAL arc ${exposureArcAt(0)} rad/${motionSamplesAt(0)} samples, 16x arc ${exposureArcAt(90)} rad/${motionSamplesAt(90)} samples`]);
+  exposureArcAt(10) === 3.0 && near(exposureArcAt(0), 2 * Math.PI, 1e-9) && exposureArcAt(90) === 1.6 &&
+  exposureArcAt(10) / motionSamplesAt(10) < 0.1,
+  `REAL arc ${exposureArcAt(10)} rad/${motionSamplesAt(10)} samples, seam arc ${exposureArcAt(0).toFixed(2)} rad, 16x arc ${exposureArcAt(90)} rad/${motionSamplesAt(90)} samples`]);
 for (const [frame, label] of [[7, 'REAL'], [90, '16x']] as const) {
   const sharp = renderBenchmarkV2Frame(frame, { motionBlur: false }).data;
   const blur = renderBenchmarkV2Frame(frame).data;
