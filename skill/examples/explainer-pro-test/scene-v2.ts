@@ -39,18 +39,32 @@ function keys(frame: number, points: Key[]): number {
   return points[points.length - 1][1];
 }
 
-function speedAt(frame: number): number {
-  // Displayed slow-motion factors: real, 128x slow, 16x slow, real.
-  // Base visual speed is chosen for readability; ratios between parts are exact.
-  if (frame < 15) return 0.9;
-  if (frame < 75) return 0.9 / 8; // slow section, still readable tooth motion
-  if (frame < 105) return 0.9 / 2;
-  return 0.9;
+// Illustrative machine values, labelled as such in the HUD. The timing
+// below is nevertheless exact for these values: a displayed slow factor S
+// means simulated time advances at 1/S of real time, so the motor shaft
+// advances 2*pi*(RPM/60)/(fps*S) radians per rendered frame.
+// AUDIT-EXP-PRO-001: the previous 0.9, 0.9/8, 0.9/2 rates were only
+// 8x/2x slower than the visual base while the HUD claimed 128x/16x.
+export const MOTOR_RPM = 12000;
+export const TOTAL_RATIO = 16; // two ideal 4:1 stages
+export const OUTPUT_RPM = MOTOR_RPM / TOTAL_RATIO; // 750
+
+export function slowFactorAt(frame: number): number {
+  if (frame < 15) return 1;
+  if (frame < 75) return 128;
+  if (frame < 105) return 16;
+  return 1;
+}
+export function shaftRateRadPerFrame(frame: number): number {
+  return (2 * Math.PI * (MOTOR_RPM / 60)) / (BENCH2.fps * slowFactorAt(frame));
+}
+export function shaftAngleAt(frame: number): number {
+  let a = 0;
+  for (let i = 0; i < frame; i++) a += shaftRateRadPerFrame(i);
+  return a;
 }
 function shaftAngle(frame: number): number {
-  let a = 0;
-  for (let i = 0; i < frame; i++) a += speedAt(i);
-  return a;
+  return shaftAngleAt(frame);
 }
 
 function planetaryStage(
@@ -224,7 +238,7 @@ export function renderBenchmarkV2Frame(inputFrame: number): Rasterizer {
     frame < 30 ? 'FAST BUT WEAK' :
     frame < 60 ? 'PLANETS SHARE LOAD' :
     frame < 90 ? 'TWO STAGES: 4x + 4x' :
-    frame < 112 ? '750 RPM. 16x TORQUE.' : 'FAST BUT WEAK';
+    frame < 112 ? '750 RPM. IDEAL 16x.' : 'FAST BUT WEAK';
   drawChapterBanner(r, 2, 'WHY GEARS?', subtitle, popIn(frame + 5, 0, 10));
   drawChapterProgress(r, frame, 116);
 
@@ -242,13 +256,15 @@ export function renderBenchmarkV2Frame(inputFrame: number): Rasterizer {
     drawCallout(r, 'OUTPUT', 244, 150, outP.x, outP.y, segment(frame, 85, 90));
   }
 
-  const state = frame < 15 ? 'REAL' : frame < 75 ? '128x SLOW' : frame < 105 ? '16x SLOW' : 'REAL';
-  const level = frame < 15 ? 1 : frame < 75 ? 0.16 : frame < 105 ? 0.48 : 1;
-  drawHudV2(r, state, '12000', '750', level, frame);
+  const slow = slowFactorAt(frame);
+  const state = slow === 1 ? 'REAL' : `${slow}x SLOW`;
+  const level = slow === 1 ? 1 : slow === 128 ? 0.16 : 0.48;
+  drawHudV2(r, state, String(MOTOR_RPM), String(OUTPUT_RPM), level, frame);
+  drawText(r, 'ILLUSTRATIVE RPM', r.width - 142, 36, '#8f9bbb', 1);
 
   if (frame >= 68) {
     const ratio = frame < 75 ? 4 : 16; // discrete stage ratio, never a fake intermediate
-    drawForceMeter(r, 'TORQUE X', ratio, 16, 196, 566);
+    drawForceMeter(r, 'IDEAL X', ratio, 16, 196, 566);
   }
   for (let i = 0; i < 8; i++) {
     const active = b.index % 8 === i;
