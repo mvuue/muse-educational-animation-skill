@@ -112,11 +112,11 @@ export function timelineStateAt(frameIn: number) { const frame = frameIn % 600; 
   return {
     explode: keys(frame, [[0,0],[180,0],[240,0.55],[330,1],[420,0.35],[480,0],[600,0]]),
     compression: keys(frame, [[0,0.15],[420,0.2],[500,0.85],[560,0.4],[600,0.3]]),
-    camTargetX: keys(frame, [[0,58],[90,72],[165,40],[210,-30],[330,-20],[405,0],[450,14],[600,30]]),
+    camTargetX: (chapter === 1 ? -34 : chapter === 2 ? 26 : 0) + keys(frame, [[0,58],[90,72],[165,40],[210,-30],[330,-20],[405,0],[450,14],[600,30]]),
     camTargetY: keys(frame, [[0,0],[210,4],[450,-4],[600,-4]]),
-    azimuth: chapter * 0.38 + keys(frame, [[0,-0.42],[90,-0.55],[180,-0.85],[240,-1.12],[360,-0.95],[450,-0.72],[600,-0.9]]),
+    azimuth: chapter * 0.55 + Math.sin(frame/600*Math.PI*2 + chapter) * 0.18 + keys(frame, [[0,-0.42],[90,-0.55],[180,-0.85],[240,-1.12],[360,-0.95],[450,-0.72],[600,-0.9]]),
     elevation: keys(frame, [[0,0.16],[180,0.3],[330,0.38],[480,0.2],[600,0.2]]),
-    distance: (chapter === 1 ? -35 : chapter === 2 ? 30 : 0) + keys(frame, [[0,365],[90,340],[180,350],[240,300],[360,330],[450,500],[600,475]]),
+    distance: (chapter === 1 ? -70 : chapter === 2 ? 55 : 0) + Math.sin(frame/300*Math.PI + chapter*2) * 28 + keys(frame, [[0,365],[90,340],[180,350],[240,300],[360,330],[450,500],[600,475]]),
     slowFactor: slowFactorAt(Math.min(frame,599)),
   };
 }
@@ -251,7 +251,7 @@ function renderSceneAtAngle(frameIn: number, angle: number): Rasterizer { const 
   // Story: scene 1 hook, scene 2 planetary macro, scene 3 torque conclusion.
   const scene = chapter * 3 + (frame < 180 ? 1 : frame < 420 ? 2 : 3);
   const title = scene === 1 ? 'TOO FAST?' : scene === 2 ? 'PLANET GEARS' : '16x TORQUE';
-  const subtitle = scene === 1 ? (frame < 90 ? 'FAST BUT WEAK' : 'CLOSE-UP: THE BIT') : scene === 2 ? 'PLANETS SHARE LOAD' : '750 RPM. IDEAL 16x.';
+  const subtitle = scene === 1 ? (frame < 90 ? 'FAST BUT WEAK' : 'CLOSE-UP: THE BIT') : scene === 2 ? '128x SLOW-MO VIEW' : 'TORQUE x16 IDEAL';
   drawChapterBanner(r, ((scene-1)%9)+1, title, subtitle, popIn(frame % 180 + 5, 0, 10));
   drawChapterProgress(r, frame, 116);
 
@@ -273,7 +273,7 @@ function renderSceneAtAngle(frameIn: number, angle: number): Rasterizer { const 
   const state = slow === 1 ? 'REAL' : `${slow}x SLOW`;
   const level = slow === 1 ? 1 : slow === 128 ? 0.16 : 0.48;
   drawHudV2(r, state, String(MOTOR_RPM), String(OUTPUT_RPM), level, frame);
-  drawText(r, 'ILLUSTRATIVE RPM', r.width - 142, 36, '#8f9bbb', 1);
+  drawText(r, 'SLOW-MO IS VIEW ONLY', r.width - 142, 48, '#8f9bbb', 1); drawText(r, 'ILLUSTRATIVE RPM', r.width - 142, 36, '#8f9bbb', 1);
 
   if (frame >= 450 && frame < 590) {
     const ratio = frame < 500 ? 4 : 16; // discrete stage ratio, never a fake intermediate
