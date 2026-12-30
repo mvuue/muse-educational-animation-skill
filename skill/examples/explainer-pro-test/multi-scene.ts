@@ -107,7 +107,7 @@ function planetaryStage(
   return { planetCenters, carrierAngle: ang.carrier };
 }
 
-/** Non-mechanical timeline state; periodic across the loop boundary. */
+/** Non-mechanical timeline state for the 600-frame, three-scene production (not periodic). */
 export function timelineStateAt(frame: number) {
   return {
     explode: keys(frame, [[0,0],[180,0],[240,0.55],[330,1],[420,0.35],[480,0],[600,0]]),
@@ -248,7 +248,7 @@ function renderSceneAtAngle(frame: number, angle: number): Rasterizer {
   const motorP = project(cam, [motorX, 52, 0]);
   drawText(r, 'MOTOR', Math.max(10, motorP.x - 18), Math.max(150, motorP.y - 14), '#fcda60', 1);
 
-  // Story: hook -> load sharing -> two stages -> conclusion -> loop restart.
+  // Story: scene 1 hook, scene 2 planetary macro, scene 3 torque conclusion.
   const scene = frame < 180 ? 1 : frame < 420 ? 2 : 3;
   const title = scene === 1 ? 'TOO FAST?' : scene === 2 ? 'PLANET GEARS' : '16x TORQUE';
   const subtitle = scene === 1 ? (frame < 90 ? 'FAST BUT WEAK' : 'CLOSE-UP: THE BIT') : scene === 2 ? 'PLANETS SHARE LOAD' : '750 RPM. IDEAL 16x.';
@@ -351,26 +351,18 @@ export function renderBenchmarkV2Frame(
 }
 
 export const BENCH2_EVENTS = [
-  { frame: 0, time: 0.0, kind: 'chapter', note: 'banner, motor real speed, hook' },
-  { frame: 15, time: 0.5, kind: 'whoosh', note: 'camera orbits in, 128x slow state' },
-  { frame: 30, time: 1.0, kind: 'label', note: 'SUN GEAR callout' },
-  { frame: 45, time: 1.5, kind: 'label', note: 'PLANETS callout, exploded stages' },
-  { frame: 60, time: 2.0, kind: 'label', note: 'STAGE 2 RING callout' },
-  { frame: 75, time: 2.5, kind: 'ratchet', note: 'spring compresses, torque ratio rises' },
-  { frame: 90, time: 3.0, kind: 'assemble', note: 'reassembly, OUTPUT callout' },
-  { frame: 97, time: 3.23, kind: 'spark', note: 'screw bites plate' },
-  { frame: 105, time: 3.5, kind: 'finale', note: '750 RPM conclusion, real speed' },
+  { frame: 0, time: 0.0, kind: 'chapter', note: 'scene 1 hook, REAL speed' },
+  { frame: 62, time: 2.07, kind: 'spark', note: 'screw bites plate' },
+  { frame: 90, time: 3.0, kind: 'whoosh', note: '16x bit close-up' },
+  { frame: 180, time: 6.0, kind: 'chapter', note: 'scene 2 planetary macro, 128x' },
+  { frame: 210, time: 7.0, kind: 'label', note: 'SUN GEAR callout' },
+  { frame: 285, time: 9.5, kind: 'label', note: 'PLANETS callout' },
+  { frame: 360, time: 12.0, kind: 'label', note: 'FIXED RING callout' },
+  { frame: 420, time: 14.0, kind: 'chapter', note: 'scene 3 wide system, 16x' },
+  { frame: 470, time: 15.67, kind: 'label', note: 'OUTPUT callout' },
+  { frame: 500, time: 16.67, kind: 'ratchet', note: 'ideal torque x16' },
+  { frame: 540, time: 18.0, kind: 'finale', note: 'REAL speed finale' },
+  { frame: 562, time: 18.73, kind: 'spark', note: 'final screw contact' },
 ] as const;
 
-/** Pixel difference across the loop boundary (frame 119 -> frame 0).
- * Not forced to zero; validators assert it stays below a threshold
- * comparable to an ordinary REAL-section frame step. */
-export function loopDifferenceV2(): number {
-  const a = renderBenchmarkV2Frame(0);
-  const z = renderBenchmarkV2Frame(119);
-  let diff = 0;
-  for (let i = 0; i < a.data.length; i += 4) {
-    if (a.data[i] !== z.data[i] || a.data[i + 1] !== z.data[i + 1] || a.data[i + 2] !== z.data[i + 2]) diff++;
-  }
-  return diff;
-}
+
