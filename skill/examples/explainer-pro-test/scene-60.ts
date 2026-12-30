@@ -110,7 +110,7 @@ function planetaryStage(
 /** Non-mechanical timeline state for the 600-frame, three-scene production (not periodic). */
 export function timelineStateAt(frameIn: number) { const frame = frameIn % 600; const chapter = Math.floor(frameIn/600);
   return {
-    explode: keys(frame, [[0,0],[180,0],[240,0.55],[330,1],[420,0.35],[480,0],[600,0]]),
+    explode: 0, // mounting locked: slowdown changes angular velocity only, never axial position
     compression: keys(frame, [[0,0.15],[420,0.2],[500,0.85],[560,0.4],[600,0.3]]),
     camTargetX: (chapter === 1 ? -34 : chapter === 2 ? 26 : 0) + keys(frame, [[0,58],[90,72],[165,40],[210,-30],[330,-20],[405,0],[450,14],[600,30]]),
     camTargetY: keys(frame, [[0,0],[210,4],[450,-4],[600,-4]]),
