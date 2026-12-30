@@ -1,0 +1,24 @@
+name: Muse review
+description: Review-only request; no code changes
+title: "[MUSE-REVIEW] "
+labels: []
+body:
+  - type: input
+    id: task-id
+    attributes:
+      label: Task ID
+      placeholder: REVIEW-001
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What should be reviewed?
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance-criteria
+    attributes:
+      label: Acceptance criteria
+    validations:
+      required: true
