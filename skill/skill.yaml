@@ -1,0 +1,5 @@
+name: "pixel_science_video"
+title: "Pixel Science Video"
+description: "Generate educational scientific videos in the Pixel Science pixel-art style, drawn entirely in code with Remotion, with research, storyboard and still-preview approval gates before any full render."
+category: "Work and knowledge"
+include_in_prompt: true

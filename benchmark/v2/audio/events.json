@@ -1,0 +1,47 @@
+[
+  {
+    "frame": 0,
+    "time": 0.0,
+    "kind": "chapter"
+  },
+  {
+    "frame": 15,
+    "time": 0.5,
+    "kind": "whoosh"
+  },
+  {
+    "frame": 30,
+    "time": 1.0,
+    "kind": "label"
+  },
+  {
+    "frame": 45,
+    "time": 1.5,
+    "kind": "label"
+  },
+  {
+    "frame": 60,
+    "time": 2.0,
+    "kind": "label"
+  },
+  {
+    "frame": 75,
+    "time": 2.5,
+    "kind": "ratchet"
+  },
+  {
+    "frame": 90,
+    "time": 3.0,
+    "kind": "assemble"
+  },
+  {
+    "frame": 97,
+    "time": 3.23,
+    "kind": "spark"
+  },
+  {
+    "frame": 105,
+    "time": 3.5,
+    "kind": "finale"
+  }
+]

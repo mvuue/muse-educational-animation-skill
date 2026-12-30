@@ -1,0 +1,44 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.*
+
+# Environment and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+credentials*.json
+*secret*.json
+
+# Renders and generated media
+out/
+*.mp4
+*.mov
+*.wav
+*.mp3
+*.png
+*.jpg
+*.jpeg
+*.gif
+*.webp
+
+# Caches and build output
+.remotion/
+.cache/
+dist/
+build/
+coverage/
+*.tsbuildinfo
+
+# Logs and temporary files
+*.log
+tmp/
+temp/
+*.tmp
+.DS_Store
+
+# Muse GitHub snapshot sync records (never publish)
+*.muse-github-snapshot-sync.json
+*.muse-github-snapshot-sync.json.tmp-*
