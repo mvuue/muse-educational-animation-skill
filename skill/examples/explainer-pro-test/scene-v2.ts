@@ -269,7 +269,7 @@ function renderSceneAtAngle(frame: number, angle: number): Rasterizer {
   drawHudV2(r, state, String(MOTOR_RPM), String(OUTPUT_RPM), level, frame);
   drawText(r, 'ILLUSTRATIVE RPM', r.width - 142, 36, '#8f9bbb', 1);
 
-  if (frame >= 68) {
+  if (frame >= 68 && frame < 112) { // meter leaves before loop seam
     const ratio = frame < 75 ? 4 : 16; // discrete stage ratio, never a fake intermediate
     drawForceMeter(r, 'IDEAL X', ratio, 16, 196, 566);
   }
@@ -292,9 +292,18 @@ function renderSceneAtAngle(frame: number, angle: number): Rasterizer {
 // mesh renders cannot leak outside the swept silhouette. Triangular
 // weights keep the mid-interval pose dominant so teeth, hubs and
 // shafts remain recognisable.
+export function boundaryBlendAt(frame: number): number {
+  // LOOP-CONTINUITY-003: cinematic shutter ramp across the loop seam.
+  // Within 8 frames of the boundary the exposure arc widens toward a
+  // full revolution, so rotating parts approach rotationally invariant
+  // streak discs and the mechanical phase reset is concealed by real
+  // shutter integration, not by copying frame 0.
+  const d = Math.min(frame, BENCH2.frames - 1 - frame);
+  return d >= 8 ? 0 : 1 - d / 8;
+}
 export function motionSamplesAt(frame: number): number {
   const slow = slowFactorAt(frame);
-  if (slow === 1) return 36;
+  if (slow === 1) return boundaryBlendAt(frame) > 0 ? 48 : 36;
   if (slow === 16) return 24;
   return 1;
 }
@@ -313,7 +322,7 @@ export function centreAngleAt(frame: number): number {
 export function exposureArcAt(frame: number): number {
   const slow = slowFactorAt(frame);
   const rate = shaftRateRadPerFrame(frame);
-  if (slow === 1) return Math.min(rate, 3.0);
+  if (slow === 1) return Math.min(rate, 3.0 + boundaryBlendAt(frame) * (2 * Math.PI - 3.0));
   if (slow === 16) return Math.min(rate, 1.6);
   return rate;
 }

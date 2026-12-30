@@ -89,3 +89,31 @@ Validator: 21/21 PASS.
   REAL and 16x sections: diff 0. Alpha fully opaque, static corners
   unchanged, machinery changes 7165 (REAL) / 7088 (16x) body pixels.
 - Validator: 27/27 PASS. Mechanics: 11/11 PASS.
+
+## LOOP-CONTINUITY-003
+
+Phase math: total motor travel per 120-frame loop is 215.625
+revolutions (30 REAL frames at 6.667 rev/frame, 60 at 128x, 30 at
+16x). Exact pose repetition needs a multiple of 16 revolutions
+(output integer too). Nearest duration solutions break the beat grid:
+46/48/26 frames totals 120 frames/320 rev but section boundaries at
+23/71/97 destroy 120 BPM event sync; 34/64/24 totals 122 frames
+(4.067 s)/240 rev with boundaries at 17/81/105. Both were quantified
+and rejected to preserve camera, HUD and sound synchronization.
+
+Chosen solution: cinematic shutter ramp across the seam. Within 8
+frames of the boundary the REAL exposure arc widens from 3.0 rad
+toward a full revolution (48 samples), so rotating parts approach
+rotationally invariant streak discs; the torque meter also leaves
+before the seam (frame 112) as part of the story conclusion. No frame
+copying, no speed change.
+
+Measured rendered transition: frame 119 -> 0 difference fell from
+19642 to 13274 pixels, versus ordinary REAL steps of 11738
+(frame 0 -> 1) and 12238 (118 -> 119): boundary/ordinary ratio about
+1.1, down from about 1.7-2.0. Remaining difference is mostly beat
+progress/HUD pulse advancing musically plus residual carrier pose
+inside the streak disc. Trade-off: exact mechanical phase repetition
+is mathematically incompatible with 120 frames, beat-aligned sections
+and unchanged velocities; the seam is concealed by genuine shutter
+integration rather than faked.

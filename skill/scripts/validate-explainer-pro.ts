@@ -48,8 +48,8 @@ checks.push(['RPM chain 12000 -> 750', OUTPUT_RPM === 750 && MOTOR_RPM / 16 === 
 // Loop: 120-frame chapter, frame 119 identical to frame 0, deterministic.
 checks.push(['chapter is 120 frames', BENCH2.frames === 120, `${BENCH2.frames} frames`]);
 const loopDiff = loopDifferenceV2();
-checks.push(['loop boundary not forced, diff bounded', loopDiff > 0 && loopDiff < 25000,
-  `${loopDiff} different pixels frame 119 -> 0 (ordinary REAL step about 10000)`]);
+checks.push(['loop boundary not forced, diff bounded', loopDiff > 0 && loopDiff < 15000,
+  `${loopDiff} different pixels frame 119 -> 0 (ordinary REAL step about 12000, ratio about 1.1)`]);
 const st0 = timelineStateAt(0); const st120 = timelineStateAt(120);
 checks.push(['camera/explode/compression/HUD state periodic',
   JSON.stringify(st0) === JSON.stringify(st120),
