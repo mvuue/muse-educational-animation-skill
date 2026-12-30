@@ -271,16 +271,29 @@ function renderSceneAtAngle(frame: number, angle: number): Rasterizer {
   return r;
 }
 
-// MOTION-QUALITY-001: temporal supersampling over the exact frame
-// interval. The shaft still advances shaftRateRadPerFrame per frame;
-// we only integrate light over that interval, as a camera shutter does.
-// Samples are centred in the interval, camera/HUD are held at the
-// frame state, and the 128x inspection section stays sharp (1 sample).
+// MOTION-QUALITY-001 (refined): directional rotational streaks via
+// dense temporal supersampling over a capped shutter arc. The shaft
+// still advances shaftRateRadPerFrame per frame; only the exposure
+// window is capped, so samples are a few degrees apart and read as a
+// continuous streak instead of sparse double-exposure copies. Because
+// every component angle derives from the one shaft angle, slower parts
+// (carrier /4, output /16) automatically receive proportionally less
+// blur, stationary parts and HUD stay bit-identical, and averaging true
+// mesh renders cannot leak outside the swept silhouette. Triangular
+// weights keep the mid-interval pose dominant so teeth, hubs and
+// shafts remain recognisable.
 export function motionSamplesAt(frame: number): number {
   const slow = slowFactorAt(frame);
-  if (slow === 1) return 12;
-  if (slow === 16) return 6;
+  if (slow === 1) return 36;
+  if (slow === 16) return 24;
   return 1;
+}
+export function exposureArcAt(frame: number): number {
+  const slow = slowFactorAt(frame);
+  const rate = shaftRateRadPerFrame(frame);
+  if (slow === 1) return Math.min(rate, 3.0);
+  if (slow === 16) return Math.min(rate, 1.6);
+  return rate;
 }
 
 export function renderBenchmarkV2Frame(
@@ -293,13 +306,19 @@ export function renderBenchmarkV2Frame(
   const base = shaftAngle(frame);
   if (samples === 1) return renderSceneAtAngle(frame, base);
   const rate = shaftRateRadPerFrame(frame);
+  const arc = exposureArcAt(frame);
+  const centre = base + rate / 2;
   const acc = new Float32Array(BENCH2.width * BENCH2.height * 4);
+  let weightSum = 0;
   for (let i = 0; i < samples; i++) {
-    const sub = renderSceneAtAngle(frame, base + ((i + 0.5) / samples) * rate);
-    for (let j = 0; j < acc.length; j++) acc[j] += sub.data[j] / samples;
+    const t = samples === 1 ? 0.5 : i / (samples - 1);
+    const w = 1 - Math.abs(t - 0.5) * 1.2; // triangular, centre-dominant
+    weightSum += w;
+    const sub = renderSceneAtAngle(frame, centre + (t - 0.5) * arc);
+    for (let j = 0; j < acc.length; j++) acc[j] += (sub.data[j] * w);
   }
   const out = new Rasterizer(BENCH2.width, BENCH2.height);
-  for (let j = 0; j < acc.length; j++) out.data[j] = Math.round(acc[j]);
+  for (let j = 0; j < acc.length; j++) out.data[j] = Math.round(acc[j] / weightSum);
   return out;
 }
 

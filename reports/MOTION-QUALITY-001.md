@@ -55,3 +55,13 @@ their real swept volume. Static parts and HUD are bit-identical.
 - Streaks are honest shutter integration, not decorative smearing;
   tooth detail is intentionally unreadable at REAL speed and readable
   at 128x, which is the story the HUD tells.
+
+## Refinement pass (user review)
+
+Sparse samples (12/6 over the full interval) read as double exposure.
+Refined to dense samples over a capped shutter arc with triangular
+centre-dominant weights: REAL 36 samples over 3.0 rad, 16x 24 samples
+over 1.6 rad, sample step under 0.1 rad. Slower components blur
+proportionally less (carrier /4, output /16), stationary parts and HUD
+remain bit-identical, and streaks stay inside the swept silhouette.
+Validator: 21/21 PASS.

@@ -6,7 +6,7 @@
 
 import {
   BENCH2, MOTOR_RPM, OUTPUT_RPM, STAGE, loopDifferenceV2,
-  motionSamplesAt, renderBenchmarkV2Frame, shaftAngleAt, shaftRateRadPerFrame, slowFactorAt,
+  exposureArcAt, motionSamplesAt, renderBenchmarkV2Frame, shaftAngleAt, shaftRateRadPerFrame, slowFactorAt,
 } from '../examples/explainer-pro-test/scene-v2.ts';
 import { planetaryAngles, planetaryGeometry } from './mechanics.ts';
 
@@ -57,8 +57,12 @@ checks.push(['frame 45 deterministic', detDiff === 0, `${detDiff} differing byte
 
 // Motion quality: temporal samples only where strobing occurs, HUD sharp.
 checks.push(['motion samples REAL/128x/16x',
-  motionSamplesAt(0) === 12 && motionSamplesAt(45) === 1 && motionSamplesAt(90) === 6,
+  motionSamplesAt(0) === 36 && motionSamplesAt(45) === 1 && motionSamplesAt(90) === 24,
   `REAL ${motionSamplesAt(0)}, 128x ${motionSamplesAt(45)}, 16x ${motionSamplesAt(90)}`]);
+checks.push(['exposure arc capped, sample step small',
+  exposureArcAt(0) === 3.0 && exposureArcAt(90) === 1.6 &&
+  exposureArcAt(0) / motionSamplesAt(0) < 0.1,
+  `REAL arc ${exposureArcAt(0)} rad/${motionSamplesAt(0)} samples, 16x arc ${exposureArcAt(90)} rad/${motionSamplesAt(90)} samples`]);
 const sharp90 = renderBenchmarkV2Frame(90, { motionBlur: false }).data;
 const blur90 = renderBenchmarkV2Frame(90).data;
 let hudDiff = 0; let bodyDiff = 0;
