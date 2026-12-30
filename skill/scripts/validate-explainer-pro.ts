@@ -6,7 +6,7 @@
 
 import {
   BENCH2, MOTOR_RPM, OUTPUT_RPM, STAGE, loopDifferenceV2,
-  exposureArcAt, motionSamplesAt, renderBenchmarkV2Frame, shaftAngleAt, shaftRateRadPerFrame, slowFactorAt,
+  centreAngleAt, exposureArcAt, motionSamplesAt, renderBenchmarkV2Frame, shaftAngleAt, shaftRateRadPerFrame, shutterFractionAt, slowFactorAt, timelineStateAt,
 } from '../examples/explainer-pro-test/scene-v2.ts';
 import { planetaryAngles, planetaryGeometry } from './mechanics.ts';
 
@@ -48,7 +48,21 @@ checks.push(['RPM chain 12000 -> 750', OUTPUT_RPM === 750 && MOTOR_RPM / 16 === 
 // Loop: 120-frame chapter, frame 119 identical to frame 0, deterministic.
 checks.push(['chapter is 120 frames', BENCH2.frames === 120, `${BENCH2.frames} frames`]);
 const loopDiff = loopDifferenceV2();
-checks.push(['frame 0 vs 119 pixel-identical', loopDiff === 0, `${loopDiff} different pixels`]);
+checks.push(['loop boundary not forced, diff bounded', loopDiff > 0 && loopDiff < 25000,
+  `${loopDiff} different pixels frame 119 -> 0 (ordinary REAL step about 10000)`]);
+const st0 = timelineStateAt(0); const st120 = timelineStateAt(120);
+checks.push(['camera/explode/compression/HUD state periodic',
+  JSON.stringify(st0) === JSON.stringify(st120),
+  `state(120) equals state(0): ${JSON.stringify(st120)}`]);
+checks.push(['angular velocity continuous across boundary',
+  near(shaftRateRadPerFrame(119), shaftRateRadPerFrame(0)),
+  `${shaftRateRadPerFrame(119).toFixed(3)} vs ${shaftRateRadPerFrame(0).toFixed(3)} rad/frame`]);
+checks.push(['total travel documented', near(shaftAngleAt(120) / (2 * Math.PI), 215.625, 1e-6),
+  `${(shaftAngleAt(120) / (2 * Math.PI)).toFixed(3)} motor revolutions per loop; pose reset sits inside REAL blur`]);
+checks.push(['shutter fractions documented',
+  near(shutterFractionAt(0), 3.0 / shaftRateRadPerFrame(0), 1e-9) &&
+  near(shutterFractionAt(90), 1.6 / shaftRateRadPerFrame(90), 1e-9),
+  `REAL ${(shutterFractionAt(0) * 100).toFixed(1)}%, 16x ${(shutterFractionAt(90) * 100).toFixed(1)}% capped shutter`]);
 const d1 = renderBenchmarkV2Frame(45).data;
 const d2 = renderBenchmarkV2Frame(45).data;
 let detDiff = 0;
@@ -63,16 +77,29 @@ checks.push(['exposure arc capped, sample step small',
   exposureArcAt(0) === 3.0 && exposureArcAt(90) === 1.6 &&
   exposureArcAt(0) / motionSamplesAt(0) < 0.1,
   `REAL arc ${exposureArcAt(0)} rad/${motionSamplesAt(0)} samples, 16x arc ${exposureArcAt(90)} rad/${motionSamplesAt(90)} samples`]);
-const sharp90 = renderBenchmarkV2Frame(90, { motionBlur: false }).data;
-const blur90 = renderBenchmarkV2Frame(90).data;
-let hudDiff = 0; let bodyDiff = 0;
-for (let y = 0; y < BENCH2.height; y++) for (let x = 0; x < BENCH2.width; x++) {
-  const i = (y * BENCH2.width + x) * 4;
-  const d = Math.abs(sharp90[i] - blur90[i]) + Math.abs(sharp90[i + 1] - blur90[i + 1]);
-  if (y < 130) hudDiff += d; else if (d > 24) bodyDiff++;
+for (const [frame, label] of [[7, 'REAL'], [90, '16x']] as const) {
+  const sharp = renderBenchmarkV2Frame(frame, { motionBlur: false }).data;
+  const blur = renderBenchmarkV2Frame(frame).data;
+  let hudDiff = 0; let bodyDiff = 0; let alphaBad = 0; let cornerDiff = 0;
+  for (let y = 0; y < BENCH2.height; y++) for (let x = 0; x < BENCH2.width; x++) {
+    const i = (y * BENCH2.width + x) * 4;
+    const d = Math.abs(sharp[i] - blur[i]) + Math.abs(sharp[i + 1] - blur[i + 1]) +
+      Math.abs(sharp[i + 2] - blur[i + 2]) + Math.abs(sharp[i + 3] - blur[i + 3]);
+    if (blur[i + 3] !== 255) alphaBad++;
+    // HUD region: top panels + chapter banner + progress (y < 130),
+    // verified as the actual drawn HUD area, all four channels.
+    if (y < 130) hudDiff += d;
+    else if (d > 24) bodyDiff++;
+    // Static background corners far from machinery.
+    if ((x < 24 || x > BENCH2.width - 24) && y > 200 && y < 420) cornerDiff += d;
+  }
+  checks.push([`${label} blur leaves HUD RGBA identical`, hudDiff === 0, `HUD RGBA diff ${hudDiff} at frame ${frame}`]);
+  checks.push([`${label} blur changes moving machinery`, bodyDiff > 500, `${bodyDiff} changed body pixels at frame ${frame}`]);
+  checks.push([`${label} alpha opaque, static corners unchanged`, alphaBad === 0 && cornerDiff === 0,
+    `alphaBad ${alphaBad}, cornerDiff ${cornerDiff}`]);
 }
-checks.push(['motion blur leaves HUD sharp', hudDiff === 0, `HUD diff ${hudDiff}`]);
-checks.push(['motion blur changes fast machinery', bodyDiff > 500, `${bodyDiff} changed body pixels at 16x`]);
+checks.push(['sharp/blur share centre pose', near(centreAngleAt(90), shaftAngleAt(90) + shaftRateRadPerFrame(90) / 2),
+  `centre ${centreAngleAt(90).toFixed(4)} rad`]);
 const sharp45 = renderBenchmarkV2Frame(45, { motionBlur: false }).data;
 const blur45 = renderBenchmarkV2Frame(45).data;
 let slowDiff = 0;

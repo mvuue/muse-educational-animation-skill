@@ -65,3 +65,27 @@ over 1.6 rad, sample step under 0.1 rad. Slower components blur
 proportionally less (carrier /4, output /16), stationary parts and HUD
 remain bit-identical, and streaks stay inside the swept silhouette.
 Validator: 21/21 PASS.
+
+## MOTION-VALIDATION-002
+
+- Forced frame-119 identity removed. Frame 119 renders its natural
+  state; boundary difference frame 119 -> 0 measured at 19642 pixels,
+  about twice an ordinary REAL-section step (about 10000), because beat
+  ticks/HUD pulse advance and total motor travel is 215.625 revolutions
+  per loop, so gear pose cannot be identical at wrap without changing
+  speed or durations. Camera, explode, compression and HUD state are
+  exactly periodic (state(120) = state(0)) and angular velocity is
+  continuous across the boundary (41.888 rad/frame both sides). The
+  pose reset sits inside REAL-speed blur where teeth are unreadable.
+- Fair A/B: sharp reference now renders at the same centre angle
+  (`centreAngleAt`) as the blurred version; differences are temporal
+  integration only.
+- Exposure is capped shutter, not full-frame integration: REAL arc
+  3.0 rad of 41.888 rad travel = 7.2% shutter (about 26 degrees);
+  16x arc 1.6 rad of 2.618 rad = 61.1% shutter (about 220 degrees).
+  Angular velocity unchanged; streaks remain inside the swept volume
+  because every sample is a true mesh render.
+- HUD integrity now checks RGBA over the drawn HUD region in both
+  REAL and 16x sections: diff 0. Alpha fully opaque, static corners
+  unchanged, machinery changes 7165 (REAL) / 7088 (16x) body pixels.
+- Validator: 27/27 PASS. Mechanics: 11/11 PASS.

@@ -99,11 +99,24 @@ function planetaryStage(
   return { planetCenters, carrierAngle: ang.carrier };
 }
 
+/** Non-mechanical timeline state; periodic across the loop boundary. */
+export function timelineStateAt(frame: number) {
+  return {
+    explode: keys(frame, [[0, 0], [15, 0.18], [45, 1], [75, 0.66], [90, 0.22], [105, 0], [119, 0]]),
+    compression: keys(frame, [[0, 0.12], [60, 0.18], [75, 0.85], [90, 0.5], [105, 0.28], [119, 0.12]]),
+    camTargetX: keys(frame, [[0, 8], [15, -2], [45, -14], [75, 18], [90, 52], [105, 34], [119, 8]]),
+    camTargetY: keys(frame, [[0, -4], [45, 2], [90, -2], [119, -4]]),
+    azimuth: keys(frame, [[0, -1.02], [30, -0.92], [60, -0.7], [90, -0.56], [105, -0.78], [119, -1.02]]),
+    elevation: keys(frame, [[0, 0.2], [45, 0.34], [75, 0.24], [105, 0.18], [119, 0.2]]),
+    distance: keys(frame, [[0, 455], [30, 395], [60, 430], [90, 405], [105, 440], [119, 455]]),
+    slowFactor: slowFactorAt(frame >= BENCH2.frames ? 0 : frame),
+  };
+}
+
 function renderSceneAtAngle(frame: number, angle: number): Rasterizer {
   const r = new Rasterizer(BENCH2.width, BENCH2.height);
   const b = beat(frame);
-  const explode = keys(frame, [[0, 0], [15, 0.18], [45, 1], [75, 0.66], [90, 0.22], [105, 0], [119, 0]]);
-  const compression = keys(frame, [[0, 0.12], [60, 0.18], [75, 0.85], [90, 0.5], [105, 0.28], [119, 0.12]]);
+  const { explode, compression } = timelineStateAt(frame);
 
   // Background depth.
   for (let y = 0; y < r.height; y++) {
@@ -123,15 +136,12 @@ function renderSceneAtAngle(frame: number, angle: number): Rasterizer {
   for (let i = 0; i < 12; i++) r.line(18 + i * 30, 132, 18 + i * 30, i % 3 === 0 ? 146 : 140, '#2c4390', 2);
 
   // Orbiting perspective camera.
+  const tl = timelineStateAt(frame);
   const cam: Camera = {
-    target: [
-      keys(frame, [[0, 8], [15, -2], [45, -14], [75, 18], [90, 52], [105, 34], [119, 8]]),
-      keys(frame, [[0, -4], [45, 2], [90, -2], [119, -4]]),
-      0,
-    ],
-    azimuth: keys(frame, [[0, -1.02], [30, -0.92], [60, -0.7], [90, -0.56], [105, -0.78], [119, -1.02]]),
-    elevation: keys(frame, [[0, 0.2], [45, 0.34], [75, 0.24], [105, 0.18], [119, 0.2]]),
-    distance: keys(frame, [[0, 455], [30, 395], [60, 430], [90, 405], [105, 440], [119, 455]]),
+    target: [tl.camTargetX, tl.camTargetY, 0],
+    azimuth: tl.azimuth,
+    elevation: tl.elevation,
+    distance: tl.distance,
     focal: 1.14,
     cx: 180,
     cy: 352,
@@ -288,6 +298,18 @@ export function motionSamplesAt(frame: number): number {
   if (slow === 16) return 24;
   return 1;
 }
+/** Capped shutter fraction: exposure arc / full frame travel.
+ * REAL: 3.0/41.888 = 7.2% (about a 26-degree shutter).
+ * 16x: 1.6/2.618 = 61.1% (about a 220-degree shutter).
+ * This is capped shutter exposure, not full-frame integration;
+ * angular velocity itself is unchanged. */
+export function shutterFractionAt(frame: number): number {
+  return exposureArcAt(frame) / shaftRateRadPerFrame(frame);
+}
+/** Mechanical centre pose shared by sharp and blurred renders. */
+export function centreAngleAt(frame: number): number {
+  return shaftAngleAt(frame) + shaftRateRadPerFrame(frame) / 2;
+}
 export function exposureArcAt(frame: number): number {
   const slow = slowFactorAt(frame);
   const rate = shaftRateRadPerFrame(frame);
@@ -301,13 +323,12 @@ export function renderBenchmarkV2Frame(
   options: { motionBlur?: boolean } = {},
 ): Rasterizer {
   const frame = ((inputFrame % BENCH2.frames) + BENCH2.frames) % BENCH2.frames;
-  if (frame === 119) return renderBenchmarkV2Frame(0, options);
+  // No forced frame-119 identity: the final frame renders its natural
+  // state and loop continuity is measured, not assumed.
   const samples = options.motionBlur === false ? 1 : motionSamplesAt(frame);
-  const base = shaftAngle(frame);
-  if (samples === 1) return renderSceneAtAngle(frame, base);
-  const rate = shaftRateRadPerFrame(frame);
+  const centre = centreAngleAt(frame);
+  if (samples === 1) return renderSceneAtAngle(frame, centre);
   const arc = exposureArcAt(frame);
-  const centre = base + rate / 2;
   const acc = new Float32Array(BENCH2.width * BENCH2.height * 4);
   let weightSum = 0;
   for (let i = 0; i < samples; i++) {
@@ -334,6 +355,9 @@ export const BENCH2_EVENTS = [
   { frame: 105, time: 3.5, kind: 'finale', note: '750 RPM conclusion, real speed' },
 ] as const;
 
+/** Pixel difference across the loop boundary (frame 119 -> frame 0).
+ * Not forced to zero; validators assert it stays below a threshold
+ * comparable to an ordinary REAL-section frame step. */
 export function loopDifferenceV2(): number {
   const a = renderBenchmarkV2Frame(0);
   const z = renderBenchmarkV2Frame(119);
