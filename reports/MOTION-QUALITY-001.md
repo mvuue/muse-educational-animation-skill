@@ -117,3 +117,18 @@ inside the streak disc. Trade-off: exact mechanical phase repetition
 is mathematically incompatible with 120 frames, beat-aligned sections
 and unchanged velocities; the seam is concealed by genuine shutter
 integration rather than faked.
+
+## Final checks (user review)
+
+Rendered transition measured frame by frame (112-119, 0-7):
+consecutive differences range 11738-28724 pixels, decreasing toward
+the seam and rising after it; frame 119 -> 0 is 13274, frame 2 -> 3
+is 13573. No frame is duplicated or frozen (minimum step 11738
+pixels); the apparently small 2 -> 3 step in the preview is an
+artifact of preview scaling/encoding, not the source frames.
+Exposure is symmetric across the seam: arc 3.41 -> 6.28 -> 3.41 rad,
+48 samples throughout, mean luminance 55.8-56.1 near the seam.
+Bright-pixel silhouette count stays near 56k across the boundary; no
+component disappears. HUD chapter progress completes its 8th beat at
+frame 119 and resets to beat 1 at frame 0, matching the 120 BPM
+musical loop. Implementation marked ready for external review.
