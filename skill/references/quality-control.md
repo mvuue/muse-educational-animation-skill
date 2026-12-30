@@ -25,7 +25,9 @@
 
 ## Loop and render checks
 
-- Compare frame 0 and frame 227 pixel by pixel in code. Zero different
+- Short loop (228 frames): compare frame 0 and frame 227 pixel by pixel
+  in code. Explainer Pro chapter (120 frames): compare frame 0 and
+  frame 119 (`scripts/validate-explainer-pro.ts`). Zero different
   pixels, proven by `scripts/loop-validator.ts`, not by eye.
 - Render `out/pixel_clip.mp4` with PNG frames, H.264, CRF 12.
 - Verify resolution, fps, duration, codec, frame count and file integrity

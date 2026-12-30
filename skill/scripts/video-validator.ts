@@ -8,6 +8,13 @@ import { existsSync, statSync } from 'node:fs';
 import { SPEC } from './frame-renderer.ts';
 
 const path = process.argv[2] ?? 'out/pixel_clip.mp4';
+// Profile: default short loop (228f/7.6s) or Explainer Pro chapter
+// (120f/4.0s). AUDIT-EXP-PRO-001: previously only the short-loop spec
+// existed, so Pro renders could not be validated by this script.
+const profile = process.argv[3] ?? 'short-loop';
+const EXPECTED = profile === 'explainer-pro'
+  ? { outputWidth: 1080, outputHeight: 1920, fps: 30, durationSeconds: 4.0, frames: 120 }
+  : SPEC;
 
 if (!existsSync(path)) {
   console.error(`FAIL: ${path} does not exist. Nothing was rendered.`);
@@ -48,20 +55,20 @@ const checks: Array<[string, boolean, string]> = [
   ['file exists and is non-empty', size > 0, `${size} bytes`],
   [
     'resolution',
-    stream.width === SPEC.outputWidth && stream.height === SPEC.outputHeight,
-    `${stream.width}x${stream.height} (expected ${SPEC.outputWidth}x${SPEC.outputHeight})`,
+    stream.width === EXPECTED.outputWidth && stream.height === EXPECTED.outputHeight,
+    `${stream.width}x${stream.height} (expected ${EXPECTED.outputWidth}x${EXPECTED.outputHeight})`,
   ],
-  ['frame rate', Math.abs(fps - SPEC.fps) < 0.01, `${fps} fps (expected ${SPEC.fps})`],
+  ['frame rate', Math.abs(fps - EXPECTED.fps) < 0.01, `${fps} fps (expected ${EXPECTED.fps})`],
   [
     'duration',
-    Math.abs(duration - SPEC.durationSeconds) < 0.15,
-    `${duration.toFixed(2)}s (expected about ${SPEC.durationSeconds}s)`,
+    Math.abs(duration - EXPECTED.durationSeconds) < 0.15,
+    `${duration.toFixed(2)}s (expected about ${EXPECTED.durationSeconds}s)`,
   ],
   ['codec', stream.codec_name === 'h264', `${stream.codec_name} (expected h264)`],
   [
     'frame count',
-    frames === 0 || Math.abs(frames - SPEC.frames) <= 1,
-    `${frames || 'not reported'} (expected ${SPEC.frames})`,
+    frames === 0 || Math.abs(frames - EXPECTED.frames) <= 1,
+    `${frames || 'not reported'} (expected ${EXPECTED.frames})`,
   ],
 ];
 
