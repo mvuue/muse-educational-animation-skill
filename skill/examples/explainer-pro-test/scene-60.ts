@@ -121,7 +121,7 @@ export function timelineStateAt(frameIn: number) { const frame = frameIn % 600; 
   };
 }
 
-function renderSceneAtAngle(frameIn: number, angle: number): Rasterizer { const frame = frameIn % 600; const chapter = Math.floor(frameIn/600);
+function renderSceneAtAngle(frameIn: number, angle: number, fixedCamera = false): Rasterizer { const frame = frameIn % 600; const chapter = Math.floor(frameIn/600);
   const r = new Rasterizer(BENCH2.width, BENCH2.height);
   const b = beat(frame);
   const { explode, compression } = timelineStateAt(frame);
@@ -146,10 +146,10 @@ function renderSceneAtAngle(frameIn: number, angle: number): Rasterizer { const 
   // Orbiting perspective camera.
   const tl = timelineStateAt(frame);
   const cam: Camera = {
-    target: [tl.camTargetX, tl.camTargetY, 0],
-    azimuth: tl.azimuth,
+    target: fixedCamera ? [0, 0, 0] : [tl.camTargetX, tl.camTargetY, 0],
+    azimuth: fixedCamera ? -0.85 : tl.azimuth,
     elevation: tl.elevation,
-    distance: tl.distance,
+    distance: fixedCamera ? 420 : tl.distance,
     focal: 1.14,
     cx: 180,
     cy: 352,
@@ -325,16 +325,28 @@ export function exposureArcAt(frame: number): number {
   return rate;
 }
 
+export function gearMountPositions(frame: number) {
+  const { explode } = timelineStateAt(frame);
+  return {
+    axis: [1, 0, 0] as const,
+    stage1Sun: [-46 + explode * 4, 0, 0],
+    stage1Ring: [-46 - explode * 16, 0, 0],
+    stage2SunFrontGear: [26 + explode * 26 + explode * 4, 0, 0],
+    stage2Ring: [26 + explode * 26 - explode * 16, 0, 0],
+    stage2Carrier: [26 + explode * 26 + 11 + explode * 10, 0, 0],
+    chuck: [134 + explode * 44, 0, 0],
+  };
+}
 export function renderBenchmarkV2Frame(
   inputFrame: number,
-  options: { motionBlur?: boolean } = {},
+  options: { motionBlur?: boolean; fixedCamera?: boolean } = {},
 ): Rasterizer {
   const frame = ((inputFrame % BENCH2.frames) + BENCH2.frames) % BENCH2.frames;
   // No forced frame-119 identity: the final frame renders its natural
   // state and loop continuity is measured, not assumed.
   const samples = options.motionBlur === false ? 1 : motionSamplesAt(frame);
   const centre = centreAngleAt(frame);
-  if (samples === 1) return renderSceneAtAngle(frame, centre);
+  if (samples === 1) return renderSceneAtAngle(frame, centre, options.fixedCamera);
   const arc = exposureArcAt(frame);
   const acc = new Float32Array(BENCH2.width * BENCH2.height * 4);
   let weightSum = 0;
@@ -342,7 +354,7 @@ export function renderBenchmarkV2Frame(
     const t = samples === 1 ? 0.5 : i / (samples - 1);
     const w = 1 - Math.abs(t - 0.5) * 1.2; // triangular, centre-dominant
     weightSum += w;
-    const sub = renderSceneAtAngle(frame, centre + (t - 0.5) * arc);
+    const sub = renderSceneAtAngle(frame, centre + (t - 0.5) * arc, options.fixedCamera);
     for (let j = 0; j < acc.length; j++) acc[j] += (sub.data[j] * w);
   }
   const out = new Rasterizer(BENCH2.width, BENCH2.height);

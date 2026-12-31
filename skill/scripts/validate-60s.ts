@@ -9,3 +9,19 @@ check('no phase jump 1800 frames',maxJump<1e-9,`max ${maxJump.toExponential(2)}`
 check('total motor revolutions',Math.abs(shaftAngleAt(1800)/(2*Math.PI)-3300)<1e-9,`${shaftAngleAt(1800)/(2*Math.PI)}`);
 console.log(`\n${pass}/${pass+fail} checks passed (1800-frame timeline).`);
 if(fail)process.exit(1);
+// Mounting-position validation: world-space positions, not just explode value.
+import {gearMountPositions} from '../examples/explainer-pro-test/scene-60.ts';
+{
+  const names = ['stage1Sun','stage1Ring','stage2SunFrontGear','stage2Ring','stage2Carrier','chuck'] as const;
+  const base = gearMountPositions(0);
+  let maxDev = 0;
+  for (let f = 0; f < 1800; f++) {
+    const pos = gearMountPositions(f);
+    for (const n of names) for (let i = 0; i < 3; i++) maxDev = Math.max(maxDev, Math.abs(pos[n][i] - base[n][i]));
+    if (pos.axis[0] !== 1 || pos.axis[1] !== 0 || pos.axis[2] !== 0) maxDev = Infinity;
+  }
+  console.log(`front gear world position: [${base.stage2SunFrontGear}] axis [${base.axis}]`);
+  console.log(`max positional deviation over 1800 frames: ${maxDev} world units`);
+  if (maxDev > 1e-9) { console.log('FAIL mounting position constant'); process.exit(1); }
+  console.log('PASS mounting position constant (REAL/16X/128X transitions included)');
+}
